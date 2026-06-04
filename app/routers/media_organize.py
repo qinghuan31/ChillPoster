@@ -86,6 +86,7 @@ class MediaOrganizeConfig(BaseModel):
     wash_tolerance_ratio: float = 0.0
     wash_reserved_1: bool = False
     wash_reserved_2: bool = False
+    delete_empty_parent_dirs: bool = False
     organize_parse_mode: str = 'ffprobe'
     movie_folder_format: str = '{title} ({year}) {tmdb-{tmdb_id}}'
     movie_rename_format: str = '{en_title}.{year}.{resource_pix}.{web_source}.{resource_type}.{resource_effect}.{video_encode}.{color_depth}.{video_effect}.{fps}.{audio_encode}-{resource_team}'
@@ -547,10 +548,16 @@ async def save_config(config: MediaOrganizeConfig):
         cfg302 = get_config_302_sync()
         topology = cfg302.get("standard_topology") if isinstance(cfg302, dict) else None
         if topology and isinstance(topology, dict):
-            merged_data["source_name"] = topology.get("transfer_dir", merged_data.get("source_name", config.source_name))
+            # 仅当用户未手动更改 source_cid 时，才用标准拓扑覆盖
+            old_source_cid = str(old_data.get("source_cid", "") or "")
+            new_source_cid = str(config.source_cid or "")
+            source_cid_changed = new_source_cid and new_source_cid != "0" and new_source_cid != old_source_cid
+
+            if not source_cid_changed:
+                merged_data["source_name"] = topology.get("transfer_dir", merged_data.get("source_name", config.source_name))
+                merged_data["source_cid"] = str(topology.get("transfer_dir_cid", merged_data.get("source_cid", config.source_cid)) or "0")
             merged_data["target_name"] = topology.get("media_dir", merged_data.get("target_name", config.target_name))
             merged_data["failed_name"] = topology.get("failed_dir", merged_data.get("failed_name", config.failed_name))
-            merged_data["source_cid"] = str(topology.get("transfer_dir_cid", merged_data.get("source_cid", config.source_cid)) or "0")
             merged_data["target_cid"] = str(topology.get("media_dir_cid", merged_data.get("target_cid", config.target_cid)) or "0")
             merged_data["failed_cid"] = str(topology.get("failed_dir_cid", merged_data.get("failed_cid", config.failed_cid)) or "0")
 
@@ -569,7 +576,18 @@ async def save_config(config: MediaOrganizeConfig):
 
         try:
             from app.routers.config_302 import ensure_standard_topology_binding
-            ensure_standard_topology_binding("media_organize_save")
+            # 当用户手动更改了 source_cid 时，不触发标准拓扑对媒体整理的同步覆盖
+            old_source_cid_for_bind = str(old_data.get("source_cid", "") or "")
+            new_source_cid_for_bind = str(config.source_cid or "")
+            user_changed_source = (
+                new_source_cid_for_bind
+                and new_source_cid_for_bind != "0"
+                and new_source_cid_for_bind != old_source_cid_for_bind
+            )
+            ensure_standard_topology_binding(
+                "media_organize_save",
+                sync_media_organize=not user_changed_source,
+            )
             with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
                 reloaded_data = json.load(f)
             if isinstance(reloaded_data, dict):

@@ -1456,6 +1456,11 @@ async def _run_post_organize_followup(drive_index: int, source_cid: str, source_
         logger.info(f"[MediaOrganize] 源目录已无视频残留，开始清理非视频残留: 条目 {entry_count} 个")
         cleanup_error = ""
         try:
+            config_data = await _load_config_data()
+            if not config_data.get("delete_empty_parent_dirs", False):
+                logger.info("[MediaOrganize] 删除父目录功能未启用，跳过清理")
+                _flush_deferred_organize_task_notify(chain_id)
+                return
             client = _get_115_client(drive_index)
             await _cleanup_empty_source_dirs(client, str(source_cid))
         except Exception as e:

@@ -1765,7 +1765,12 @@
                                                     <strong>{{ mediaOrganizeConfig.source_name || '主整理目录未配置' }}</strong>
                                                     <span>CID: {{ mediaOrganizeConfig.source_cid || '0' }}</span>
                                                 </div>
-                                                <span class="status-badge"><span class="dot ok"></span>主整理目录</span>
+                                                <div class="module-card-actions-compact">
+                                                    <button class="btn btn-ghost btn-xs" @click="browseOrganizeSource" title="更改主整理目录">
+                                                        <i class="fa-solid fa-folder-open"></i> 更改
+                                                    </button>
+                                                    <span class="status-badge"><span class="dot ok"></span>主整理目录</span>
+                                                </div>
                                             </div>
                                             <div v-for="item in mediaOrganizeConfig.monitor_dirs" :key="item.cid" class="cleanup-folder-chip">
                                                 <div>
@@ -1782,6 +1787,24 @@
                                             </div>
                                         </div>
                                         <div v-if="!mediaOrganizeConfig.monitor_dirs.length" class="empty-state-card cleanup-empty mt-15">暂无额外监控目录</div>
+                                    </div>
+                                </div>
+
+                                <!-- 主整理目录浏览器 -->
+                                <div v-if="orgSourceBrowser.opened" class="cleanup-browser mt-15">
+                                    <div class="cleanup-browser-header">
+                                        <button class="btn btn-ghost btn-sm" @click="orgSourceUp" :disabled="orgSourceBrowser.history.length === 0"><i class="fa-solid fa-arrow-up"></i> 上级</button>
+                                        <span>{{ orgSourceBrowser.path || '/' }}</span>
+                                        <button class="btn btn-primary btn-sm" @click="applyOrgSourcePath" :disabled="orgSourceBrowser.currentCid === '0'">设为主整理目录</button>
+                                        <button class="btn btn-ghost btn-sm" @click="orgSourceBrowser.opened = false"><i class="fa-solid fa-times"></i> 关闭</button>
+                                    </div>
+                                    <div class="cleanup-browser-list">
+                                        <div v-if="orgSourceBrowser.dirs.length === 0" class="empty-state-card cleanup-empty">暂无子目录</div>
+                                        <div v-else v-for="dir in orgSourceBrowser.dirs" :key="dir.cid" class="cleanup-browser-row" @click="selectOrgSourceDir(dir)">
+                                            <i class="fa-solid fa-folder"></i>
+                                            <span>{{ dir.name }}</span>
+                                            <i class="fa-solid fa-chevron-right"></i>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -2772,6 +2795,13 @@
                                                 <span class="ios-slider"></span>
                                             </label>
                                             <span class="organize-toggle-label">整理完成自动同步STRM</span>
+                                        </div>
+                                        <div class="organize-toggle-item">
+                                            <label class="ios-switch">
+                                                <input type="checkbox" v-model="mediaOrganizeConfig.delete_empty_parent_dirs">
+                                                <span class="ios-slider"></span>
+                                            </label>
+                                            <span class="organize-toggle-label">整理完成后删除父目录</span>
                                         </div>
                                         <button type="button" class="organize-mode-card" :class="{ active: mediaOrganizeConfig.organize_parse_mode === 'filename' }" @click="toggleFilenameOnlyMode()">
                                             <span class="ios-switch">

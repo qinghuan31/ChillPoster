@@ -45,6 +45,7 @@ export function useMediaOrganize({ tab, needs115Setup, notify115SetupRequired, s
             wash_tolerance_ratio: 0,
             wash_reserved_1: false,
             wash_reserved_2: false,
+            delete_empty_parent_dirs: false,
             organize_parse_mode: 'ffprobe',
             movie_folder_format: '{title} ({year}) {tmdb-{tmdb_id}}',
             movie_rename_format: '{en_title}.{year}.{resource_pix}.{web_source}.{resource_type}.{resource_effect}.{video_encode}.{color_depth}.{video_effect}.{fps}.{audio_encode}-{resource_team}',
@@ -1146,13 +1147,15 @@ export function useMediaOrganize({ tab, needs115Setup, notify115SetupRequired, s
             }
         };
 
-        const applyOrgSourcePath = () => {
+        const applyOrgSourcePath = async () => {
             mediaOrganizeConfig.source_cid = orgSourceBrowser.currentCid;
             mediaOrganizeConfig.source_name = orgSourceBrowser.path || '根目录';
             orgSourceBrowser.dirs = [];
             orgSourceBrowser.path = '';
             orgSourceBrowser.history = [];
             orgSourceBrowser.opened = false;
+            // 自动保存配置，确保主整理目录更改立即生效
+            await saveMediaOrganizeConfig();
         };
 
         // --- 目标目录 115 浏览 ---
